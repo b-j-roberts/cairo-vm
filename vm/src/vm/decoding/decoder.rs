@@ -105,6 +105,8 @@ pub fn decode_instruction(encoded_instr: u128) -> Result<Instruction, VirtualMac
         1 => OpcodeExtension::Blake,
         2 => OpcodeExtension::BlakeFinalize,
         3 => OpcodeExtension::QM31Operation,
+        4 => OpcodeExtension::Blake2b,
+        5 => OpcodeExtension::Blake2bFinalize,
         _ => {
             return Err(VirtualMachineError::InvalidOpcodeExtension(
                 opcode_extension_num,
@@ -123,6 +125,14 @@ pub fn decode_instruction(encoded_instr: u128) -> Result<Instruction, VirtualMac
         && !blake_flags_valid
     {
         return Err(VirtualMachineError::InvalidBlake2sFlags(flags & 0x7FFF));
+    }
+
+    // Blake2b uses the same flag constraints as Blake2s
+    if (opcode_extension == OpcodeExtension::Blake2b
+        || opcode_extension == OpcodeExtension::Blake2bFinalize)
+        && !blake_flags_valid
+    {
+        return Err(VirtualMachineError::InvalidBlake2bFlags(flags & 0x7FFF));
     }
 
     let qm31_operation_flags_valid = (res == Res::Add || res == Res::Mul)

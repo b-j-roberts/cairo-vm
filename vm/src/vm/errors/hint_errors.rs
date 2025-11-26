@@ -152,6 +152,8 @@ pub enum HintError {
     InvalidBlockSize(Box<Felt252>),
     #[error("Couldn't convert BigInt to u32")]
     BigintToU32Fail,
+    #[error("Couldn't convert BigInt to u64")]
+    BigintToU64Fail,
     #[error("BigInt to BigUint failed, BigInt is negative")]
     BigIntToBigUintFail,
     #[error("BigUint to BigInt failed")]

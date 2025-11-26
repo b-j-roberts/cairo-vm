@@ -1,6 +1,11 @@
 use super::blake2s_utils::example_blake2s_compress;
+use super::blake2b_utils::example_blake2b_compress;
 use super::{
     blake2s_utils::{blake2s_unpack_felts, finalize_blake2s_v3, is_less_than_63_bits_and_not_end},
+    blake2b_utils::{
+        blake2b_add_uint256, blake2b_add_uint256_bigend, compute_blake2b, finalize_blake2b,
+        finalize_blake2b_v3,
+    },
     ec_recover::{
         ec_recover_divmod_n_packed, ec_recover_product_div_m, ec_recover_product_mod,
         ec_recover_sub_a_b,
@@ -369,6 +374,22 @@ impl HintProcessorLogic for BuiltinHintProcessor {
             }
             hint_code::BLAKE2S_UNPACK_FELTS => {
                 blake2s_unpack_felts(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            // Blake2b hints (64-bit version)
+            hint_code::BLAKE2B_COMPUTE => {
+                compute_blake2b(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            hint_code::BLAKE2B_FINALIZE | hint_code::BLAKE2B_FINALIZE_V2 => {
+                finalize_blake2b(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            hint_code::BLAKE2B_FINALIZE_V3 => {
+                finalize_blake2b_v3(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            hint_code::BLAKE2B_ADD_UINT256 => {
+                blake2b_add_uint256(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            hint_code::BLAKE2B_ADD_UINT256_BIGEND => {
+                blake2b_add_uint256_bigend(vm, &hint_data.ids_data, &hint_data.ap_tracking)
             }
             hint_code::UNSAFE_KECCAK => {
                 unsafe_keccak(vm, exec_scopes, &hint_data.ids_data, &hint_data.ap_tracking)
@@ -848,6 +869,9 @@ impl HintProcessorLogic for BuiltinHintProcessor {
             hint_code::DI_BIT => di_bit(vm, &hint_data.ids_data, &hint_data.ap_tracking),
             hint_code::EXAMPLE_BLAKE2S_COMPRESS => {
                 example_blake2s_compress(vm, &hint_data.ids_data, &hint_data.ap_tracking)
+            }
+            hint_code::EXAMPLE_BLAKE2B_COMPRESS => {
+                example_blake2b_compress(vm, &hint_data.ids_data, &hint_data.ap_tracking)
             }
             hint_code::EC_RECOVER_DIV_MOD_N_PACKED => ec_recover_divmod_n_packed(
                 vm,

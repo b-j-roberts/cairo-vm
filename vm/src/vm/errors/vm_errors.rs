@@ -139,6 +139,10 @@ pub enum VirtualMachineError {
     Blake2sInvalidOperand(u8, u8),
     #[error("Blake2s opcode invalid flags {0}")]
     InvalidBlake2sFlags(u128),
+    #[error("Blake2b opcode invalid operand: op{0} does not point to {1} u64 numbers.")]
+    Blake2bInvalidOperand(u8, u8),
+    #[error("Blake2b opcode invalid flags {0}")]
+    InvalidBlake2bFlags(u128),
     #[error("QM31 add mul opcode invalid flags {0}")]
     InvalidQM31AddMulFlags(u128),
 }

@@ -1,6 +1,8 @@
 pub mod bigint;
 pub(crate) mod blake2s_hash;
 mod blake2s_utils;
+pub(crate) mod blake2b_hash;
+mod blake2b_utils;
 pub mod builtin_hint_processor_definition;
 pub mod cairo_keccak;
 pub mod dict_hint_utils;

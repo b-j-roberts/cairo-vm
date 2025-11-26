@@ -7,6 +7,7 @@ use crate::vm::vm_memory::memory::MemoryCell;
 use crate::{
     hint_processor::{
         builtin_hint_processor::blake2s_hash::blake2s_compress,
+        builtin_hint_processor::blake2b_hash::blake2b_compress,
         hint_processor_definition::HintProcessor,
     },
     typed_operations::{typed_add, typed_div, typed_mul, typed_sub},
@@ -461,6 +462,15 @@ impl VirtualMachine {
             )?;
         }
 
+        if instruction.opcode_extension == OpcodeExtension::Blake2b
+            || instruction.opcode_extension == OpcodeExtension::Blake2bFinalize
+        {
+            self.handle_blake2b_instruction(
+                &operands_addresses,
+                instruction.opcode_extension == OpcodeExtension::Blake2bFinalize,
+            )?;
+        }
+
         self.update_registers(instruction, operands)?;
         self.current_step += 1;
 
@@ -509,6 +519,59 @@ impl VirtualMachine {
         let output_address = self.segments.memory.get_relocatable(ap)?;
 
         let new_state = blake2s_compress(&state, &message, counter, 0, f0, 0);
+
+        for (i, &val) in new_state.iter().enumerate() {
+            self.segments.memory.insert_as_accessed(
+                (output_address + i)?,
+                MaybeRelocatable::Int(Felt252::from(val)),
+            )?;
+        }
+
+        Ok(())
+    }
+
+    /// Executes a Blake2b or Blake2bLastBlock instruction.
+    /// Expects operands to be RelocatableValue and to point to segments of memory.
+    /// op0 is expected to point to a sequence of 8 u64 values (state).
+    /// op1 is expected to point to a sequence of 16 u64 values (message).
+    /// dst is expected to hold the u64 value of the counter (t).
+    /// [ap] is expected to point to a sequence of 8 cells each being either uninitialised or
+    /// containing the Blake2b compression output at that index.
+    /// Deviation from the aforementioned expectations will result in an error.
+    /// The instruction will update the memory segment pointed by [ap] with the new state.
+    /// Note: the byte counter should count the number of message bytes processed so far including
+    /// the current portion of the message (i.e. it starts at 128, not 0, for Blake2b).
+    fn handle_blake2b_instruction(
+        &mut self,
+        operands_addresses: &OperandsAddresses,
+        is_last_block: bool,
+    ) -> Result<(), VirtualMachineError> {
+        let counter = self.segments.memory.get_u64(operands_addresses.dst_addr)?;
+
+        let state: [u64; 8] = (self.get_u64_range(
+            self.segments
+                .memory
+                .get_relocatable(operands_addresses.op0_addr)?,
+            8,
+        )?)
+        .try_into()
+        .map_err(|_| VirtualMachineError::Blake2bInvalidOperand(0, 8))?;
+
+        let message: [u64; 16] = (self.get_u64_range(
+            self.segments
+                .memory
+                .get_relocatable(operands_addresses.op1_addr)?,
+            16,
+        )?)
+        .try_into()
+        .map_err(|_| VirtualMachineError::Blake2bInvalidOperand(1, 16))?;
+
+        let f0 = if is_last_block { 0xffffffffffffffff } else { 0 };
+
+        let ap = self.run_context.get_ap();
+        let output_address = self.segments.memory.get_relocatable(ap)?;
+
+        let new_state = blake2b_compress(&state, &message, counter, 0, f0, 0);
 
         for (i, &val) in new_state.iter().enumerate() {
             self.segments.memory.insert_as_accessed(
@@ -1092,6 +1155,12 @@ impl VirtualMachine {
     /// Returns an error if any of the values inside the range is missing (memory gap) or is not a u32.
     pub fn get_u32_range(&self, addr: Relocatable, size: usize) -> Result<Vec<u32>, MemoryError> {
         self.segments.memory.get_u32_range(addr, size)
+    }
+
+    /// Gets n u64 values from memory starting from addr (n being size).
+    /// Returns an error if any of the values inside the range is missing (memory gap) or is not a u64.
+    pub fn get_u64_range(&self, addr: Relocatable, size: usize) -> Result<Vec<u64>, MemoryError> {
+        self.segments.memory.get_u64_range(addr, size)
     }
 
     pub fn get_range_check_builtin(

@@ -452,6 +452,92 @@ new_state = blake2s_compress(
 )
 
 segments.write_arg(ids.output, new_state)"#}),
+// Blake2b hints (64-bit version)
+(BLAKE2B_COMPUTE, indoc! {r#"from starkware.cairo.common.cairo_blake2b.blake2b_utils import compute_blake2b_func
+compute_blake2b_func(segments=segments, output_ptr=ids.output)"#}),
+(BLAKE2B_FINALIZE, indoc! {r#"# Add dummy pairs of input and output.
+from starkware.cairo.common.cairo_blake2b.blake2b_utils import IV, blake2b_compress
+
+_n_packed_instances = int(ids.N_PACKED_INSTANCES)
+assert 0 <= _n_packed_instances < 20
+_blake2b_input_chunk_size_felts = int(ids.INPUT_BLOCK_FELTS)
+assert 0 <= _blake2b_input_chunk_size_felts < 100
+
+message = [0] * _blake2b_input_chunk_size_felts
+modified_iv = [IV[0] ^ 0x01010040] + IV[1:]
+output = blake2b_compress(
+    message=message,
+    h=modified_iv,
+    t0=0,
+    t1=0,
+    f0=0xffffffffffffffff,
+    f1=0,
+)
+padding = (modified_iv + message + [0, 0xffffffffffffffff] + output) * (_n_packed_instances - 1)
+segments.write_arg(ids.blake2b_ptr_end, padding)"#}),
+(BLAKE2B_FINALIZE_V2, indoc! {r#"# Add dummy pairs of input and output.
+from starkware.cairo.common.cairo_blake2b.blake2b_utils import IV, blake2b_compress
+
+_n_packed_instances = int(ids.N_PACKED_INSTANCES)
+assert 0 <= _n_packed_instances < 20
+_blake2b_input_chunk_size_felts = int(ids.BLAKE2B_INPUT_CHUNK_SIZE_FELTS)
+assert 0 <= _blake2b_input_chunk_size_felts < 100
+
+message = [0] * _blake2b_input_chunk_size_felts
+modified_iv = [IV[0] ^ 0x01010040] + IV[1:]
+output = blake2b_compress(
+    message=message,
+    h=modified_iv,
+    t0=0,
+    t1=0,
+    f0=0xffffffffffffffff,
+    f1=0,
+)
+padding = (modified_iv + message + [0, 0xffffffffffffffff] + output) * (_n_packed_instances - 1)
+segments.write_arg(ids.blake2b_ptr_end, padding)"#}),
+(BLAKE2B_FINALIZE_V3, indoc! {r#"# Add dummy pairs of input and output.
+from starkware.cairo.common.cairo_blake2b.blake2b_utils import IV, blake2b_compress
+
+_n_packed_instances = int(ids.N_PACKED_INSTANCES)
+assert 0 <= _n_packed_instances < 20
+_blake2b_input_chunk_size_felts = int(ids.BLAKE2B_INPUT_CHUNK_SIZE_FELTS)
+assert 0 <= _blake2b_input_chunk_size_felts < 100
+
+message = [0] * _blake2b_input_chunk_size_felts
+modified_iv = [IV[0] ^ 0x01010040] + IV[1:]
+output = blake2b_compress(
+    message=message,
+    h=modified_iv,
+    t0=0,
+    t1=0,
+    f0=0xffffffffffffffff,
+    f1=0,
+)
+padding = (message + modified_iv + [0, 0xffffffffffffffff] + output) * (_n_packed_instances - 1)
+segments.write_arg(ids.blake2b_ptr_end, padding)"#}),
+(BLAKE2B_ADD_UINT256, indoc! {r#"B = 64
+MASK = 2 ** 64 - 1
+segments.write_arg(ids.data, [(ids.low >> (B * i)) & MASK for i in range(2)])
+segments.write_arg(ids.data + 2, [(ids.high >> (B * i)) & MASK for i in range(2)])"#}),
+(BLAKE2B_ADD_UINT256_BIGEND, indoc! {r#"B = 64
+MASK = 2 ** 64 - 1
+segments.write_arg(ids.data, [(ids.high >> (B * (1 - i))) & MASK for i in range(2)])
+segments.write_arg(ids.data + 2, [(ids.low >> (B * (1 - i))) & MASK for i in range(2)])"#}),
+(EXAMPLE_BLAKE2B_COMPRESS, indoc! {r#"from starkware.cairo.common.cairo_blake2b.blake2b_utils import IV, blake2b_compress
+
+_blake2b_input_chunk_size_felts = int(ids.BLAKE2B_INPUT_CHUNK_SIZE_FELTS)
+assert 0 <= _blake2b_input_chunk_size_felts < 100
+
+new_state = blake2b_compress(
+    message=memory.get_range(ids.blake2b_start, _blake2b_input_chunk_size_felts),
+    h=[IV[0] ^ 0x01010040] + IV[1:],
+    t0=ids.n_bytes,
+    t1=0,
+    f0=0xffffffffffffffff,
+    f1=0,
+)
+
+segments.write_arg(ids.output, new_state)"#}),
 (NONDET_BIGINT3_V1, indoc! {r#"from starkware.cairo.common.cairo_secp.secp_utils import split
 
 segments.write_arg(ids.res.address_, split(value))"#}),

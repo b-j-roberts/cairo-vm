@@ -515,6 +515,14 @@ impl Memory {
             .ok_or_else(|| MemoryError::Math(MathError::Felt252ToU32Conversion(Box::new(felt))))
     }
 
+    /// Gets a u64 value from memory address.
+    /// Returns an Error if the value at the memory address is missing or not a u64.
+    pub fn get_u64(&self, key: Relocatable) -> Result<u64, MemoryError> {
+        let felt = self.get_integer(key)?.into_owned();
+        felt.to_u64()
+            .ok_or_else(|| MemoryError::Math(MathError::Felt252ToU64Conversion(Box::new(felt))))
+    }
+
     /// Gets the value from memory address as a usize.
     /// Returns an Error if the value at the memory address is missing not a Felt252, or can't be converted to usize.
     pub fn get_usize(&self, key: Relocatable) -> Result<usize, MemoryError> {
@@ -749,6 +757,18 @@ impl Memory {
 
         for i in 0..size {
             values.push(self.get_u32((addr + i)?)?);
+        }
+
+        Ok(values)
+    }
+
+    /// Gets a range of u64 memory values from addr to addr + size
+    /// Fails if any of the values inside the range is missing (memory gap) or is not a u64
+    pub fn get_u64_range(&self, addr: Relocatable, size: usize) -> Result<Vec<u64>, MemoryError> {
+        let mut values = Vec::new();
+
+        for i in 0..size {
+            values.push(self.get_u64((addr + i)?)?);
         }
 
         Ok(values)

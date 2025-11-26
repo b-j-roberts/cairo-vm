@@ -83,6 +83,8 @@ pub enum OpcodeExtension {
     Blake,
     BlakeFinalize,
     QM31Operation,
+    Blake2b,
+    Blake2bFinalize,
 }
 
 impl Instruction {
